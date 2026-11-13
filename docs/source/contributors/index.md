@@ -4,6 +4,13 @@ This page is intended for people interested in building new or modified function
 
 If you would like to build applications that enhance Jupyter AI, please see the {doc}`developer's guide </developers/index>`.
 
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+release-process
+```
+
 ## Development Setup
 
 ### Overview
@@ -12,7 +19,10 @@ In v3, Jupyter AI is no longer a monorepo. The various components of Jupyter AI
 now live as separate repos under the
 [`jupyter-ai-contrib`](https://github.com/jupyter-ai-contrib) GitHub org.
 `jupyter-ai` is now a metapackage that distributes a stable working set of these
-components with some default configuration, and is mostly empty on its own.
+components with some default configuration, and is mostly empty on its own. It
+builds on `jupyter-ai-core`, a smaller metapackage with JupyterLab and the
+components that terminal coding agents need. Both packages live in the
+`jupyter-ai` repository, under `python/`, and are released together.
 
 The following repositories are stable, i.e., this means the repos are, or are quickly becoming, stable and ready for production use.
 
@@ -25,7 +35,7 @@ The following repositories are stable, i.e., this means the repos are, or are qu
 - [jupyter-server-documents](https://github.com/jupyter-ai-contrib/jupyter-server-documents) - Server side document handling with improved output handling and kernel management/status.
 - [jupyter-server-mcp](https://github.com/jupyter-ai-contrib/jupyter-server-mcp) - An MCP interface/extension for Jupyter Server
 - [jupyterlab-diff](https://github.com/jupyter-ai-contrib/jupyterlab-diff) - JupyterLab commands to show cell and file diffs
-- [jupyter-ai-magic-commands](https://github.com/jupyter-ai-contrib/jupyter-ai-chat-commands) - The code for handling the `%ai` and `%%ai` magic commands in Jupyter notebooks.
+- [jupyter-ai-magic-commands](https://github.com/jupyter-ai-contrib/jupyter-ai-magic-commands) - The code for handling the `%ai` and `%%ai` magic commands in Jupyter notebooks.
 - [jupyter-ai-acp-client](https://github.com/jupyter-ai-contrib/jupyter-ai-acp-client) - A client implementation of the Agent Client Protocol (ACP) as well as helper classes for other developers to use when custom AI personas wrapping ACP agents.
 - [jupyterlab-commands-toolkit](https://github.com/jupyter-ai-contrib/jupyterlab-commands-toolkit) - JupyterLab commands as an AI Toolkit
 
@@ -41,7 +51,6 @@ These repositories are experimental and under active development:
 - [jupyterlab-magic-wand](https://github.com/jupyter-ai-contrib/jupyterlab-magic-wand) - An in-cell AI assistant for JupyterLab notebooks
 - [jupyterlab-notebook-awareness](https://github.com/jupyter-ai-contrib/jupyterlab-notebook-awareness) - Track current notebook and active cell in JupyterLab's awareness
 - [jupyterlab-ai-commands](https://github.com/jupyter-ai-contrib/jupyterlab-ai-commands) - A set of JupyterLab commands for use with AI agents
-- [jupyterlab-ai-commands](https://github.com/jupyter-ai-contrib/jupyterlab-ai-commands) - A set of commands for AI in JupyterLab.
 
 New experimental submodules are added frequently (the list above is not exhaustive), and the current set may be accessed at: https://github.com/orgs/jupyter-ai-contrib/repositories.
 
@@ -196,6 +205,124 @@ choice to easily view your local documentation build.
 
 After making any changes, make sure to rebuild the documentation locally via
 `make html`, and then refresh your browser to verify the changes visually.
+
+### Subpackage documentation
+
+Jupyter AI is composed of many subpackages under the
+[`jupyter-ai-contrib`](https://github.com/jupyter-ai-contrib) org. **Each
+subpackage can ship its own contributor and developer docs inside its own repo**,
+and this site pulls them in as versioned subpages so everything is readable in
+one place. User-facing docs stay solely in `jupyter-ai`.
+
+```{note}
+This is rolling out gradually — **not every subpackage has contributor or
+developer docs yet.** Subpages appear here automatically as subpackages add
+them. A subpackage with no docs simply contributes no pages.
+```
+
+#### What a subpackage should define
+
+Inside a subpackage repo, add either or both of:
+
+```
+docs/source/contributors/index.md   # → appears under Contributors on this site
+docs/source/developers/index.md     # → appears under Developers on this site
+```
+
+Notes:
+
+- The `index.md` **H1 heading becomes the subpage's title** in the navigation.
+  By convention, use the repo name (e.g. `# jupyter-ai-tools`).
+- Each section is **independent** — a subpackage may define one, both, or
+  neither.
+- You may ship a **full subtree**: nested pages and images under
+  `docs/source/{contributors,developers}/` are copied verbatim, and your
+  `index.md`'s own `{toctree}` structures them.
+- Only these two directories are aggregated. Everything else in the subpackage's
+  `docs/` is ignored by the main site.
+
+#### Auto-generating an API reference
+
+Subpackage docs can pull a Python API reference **straight from source** instead
+of hand-writing it, using Sphinx autodoc directives inside an `{eval-rst}` block:
+
+````markdown
+```{eval-rst}
+.. autoclass:: my_package.MyClass
+   :members:
+
+.. autopydantic_model:: my_package.MyModel
+```
+````
+
+The docs build bundles `sphinx.ext.autodoc`, `napoleon`, `linkcode`, and
+`autodoc_pydantic` (see `docs/source/_ext/autodoc_subpackages.py`), so signatures,
+type hints, docstrings, and Pydantic model fields are generated automatically —
+and every documented object gets a **`[source]` link to the exact lines on
+GitHub**, with no per-object URL maintained by hand. (For this to work the
+subpackage must be importable in the docs build; `jupyter-ai` already installs
+its subpackages.)
+
+**Marking an API contract.** To classify a class's members — what a subclass
+*must* implement vs. what the base class provides — mark each public member with
+a **documentation marker** and render the grouped reference with the
+`contract-api` directive:
+
+````markdown
+```{eval-rst}
+.. contract-api:: my_package.MyClass
+```
+````
+
+The markers live in a small, dependency-free `doc_markers.py` module
+(`jupyter_ai_persona_manager` has the reference copy). They are
+**documentation-only** — each `mark_*` decorator (`mark_required`,
+`mark_recommended`, `mark_optional`, `mark_subclass_api`, `mark_consumer_api`)
+just stamps metadata and returns the function unchanged. The `contract-api`
+directive reads those markers to group members into Required / Recommended /
+Optional / Available-to-subclasses / Available-to-consumers sections, each with a
+badge and source link. Pair it with a CI test that fails if any public member is
+unmarked, so the classification can't drift from the code. **To use this in
+another package, copy `doc_markers.py` over** — there is no shared home for it
+yet. See `jupyter-ai-persona-manager` for a complete example.
+
+#### How it works (infrastructure in `jupyter-ai`)
+
+- Each subpackage repo is vendored into `jupyter-ai` as a **git submodule** under
+  `submodules/<repo>/`, [sparse-checked-out](https://git-scm.com/docs/git-sparse-checkout)
+  to `docs/` only. The registry of submodules lives in
+  `submodules/manifest.json` (a `"pypi_name": "org/repo"` map), which also serves
+  as a visible map of what Jupyter AI is composed of.
+- How submodules are pinned depends on which version of the site is building,
+  so the docs move the way you'd expect:
+  - On **`main`** (the `latest` docs), each submodule tracks its subpackage's
+    **`main`** branch. The **Update submodule documentation** workflow refreshes
+    these pins daily (and on demand) and commits straight to `main`, so a
+    subpackage's newest docs appear on `latest` without waiting for a release.
+  - On a **release tag** (the `stable` docs), each submodule is frozen to the
+    **released tag matching that package's version range** in
+    `python/*/pyproject.toml` (pip / PEP 440 semantics), so a release captures a
+    coherent snapshot. This freeze runs automatically during
+    `jupyter-releaser`'s prep step, via the `after-bump-version` hook
+    (`scripts/freeze-doc-submodules.sh`), and lands in the release commit.
+
+  Both paths share one script, `scripts/update-doc-submodules.sh` (`--mode main`
+  vs `--mode release`). Read the Docs is configured to serve **`stable`** — the
+  highest non-prerelease tag — by default, so users see the latest released docs
+  and pre-releases never become the default.
+- On Read the Docs, `scripts/rtd-post-checkout.sh` (wired via
+  `build.jobs.post_checkout` in `.readthedocs.yaml`) initialises each submodule
+  sparsely to `docs/`. RTD's native `submodules:` support is intentionally not
+  used because it cannot do a sparse checkout.
+- A Sphinx extension, `docs/source/_ext/subpackage_docs.py`, runs on
+  `builder-inited`: it copies each submodule's
+  `docs/source/{contributors,developers}/` subtree into a **git-ignored** staging
+  dir under `docs/source/{contributors,developers}/<repo>/` and injects the
+  subpage into the matching aggregation page's `{toctree}`. Missing docs are
+  silently skipped.
+- Integration tests in `docs/tests/` run a real `sphinx-build` against
+  synthesized fixtures to verify the aggregation, and the **Docs build system**
+  CI workflow runs them on any change to the docs build system.
 
 
 ## Testing

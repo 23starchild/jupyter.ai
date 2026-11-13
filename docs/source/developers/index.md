@@ -15,11 +15,15 @@ The developer API allows other packages to modify both the frontend & the backen
 
 - The Lumino plugin API allows packages to add to, modify, or even override parts of Jupyter AI's frontend. This is only available to labextension packages.
 
-In v3, `jupyter-ai` is no longer a monorepo. Instead it comprises components that can be composed together to support a wide range of AI-assisted workflows, from code generation and data analysis to interactive learning and research. These components are located in the `jupyter-ai-contrib` org with multiple repositories, each representing a submodule that is installed along with `jupyter-ai`. For details, refer to the documentation on [Development Setup](https://jupyter-ai.readthedocs.io/en/v3/contributors/index.html#development-setup). Also refer to the related repositories' README files for overview.
+In v3, `jupyter-ai` is no longer a monorepo. Instead it comprises components that can be composed together to support a wide range of AI-assisted workflows, from code generation and data analysis to interactive learning and research. These components are located in the `jupyter-ai-contrib` org with multiple repositories, each representing a submodule that is installed along with `jupyter-ai`. For details, refer to the documentation on [Development Setup](https://jupyter-ai.readthedocs.io/en/stable/contributors/index.html#development-setup). Also refer to the related repositories' README files for overview.
+
+To give agents new capabilities, such as a tool that every agent in Jupyter
+can call, see {doc}`agent-tools`.
 
 ```{toctree}
 :hidden:
-:depth: 3
+:maxdepth: 3
 
+agent-tools
 entry_points_api/index.md
 ```
