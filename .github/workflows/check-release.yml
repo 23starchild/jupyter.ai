@@ -40,6 +40,8 @@ jobs:
             printf 'PIPX_HOME=%s/home\n' "$pipx_dir"
             printf 'PIPX_BIN_DIR=%s/bin\n' "$pipx_dir"
             printf 'PIPX_MAN_DIR=%s/man\n' "$pipx_dir"
+            # Avoid pipx trust failures from setup-python's /opt tree.
+            printf 'PIPX_DEFAULT_PYTHON=/usr/bin/python3\n'
           } >> "$GITHUB_ENV"
           printf '%s/bin\n' "$pipx_dir" >> "$GITHUB_PATH"
       - name: Setup environment
